@@ -231,10 +231,16 @@ public class Controlador implements IControladorRemoto
 
     public void cargarPartida(){
         try {
-            juego.continuarPartida();
+            if (!juego.continuarPartida()) {
+                vista.mostrarMensaje("No hay una partida guardada para continuar.");
+                return;
+            }
             vista.mostrarPanelJuego();
             String[] posiciones = juego.posicionesJugador(this.miAlias);
             Color color = juego.consultarColor(this.miAlias);
+            if (color == null) {
+                return;
+            }
             for (String pos : posiciones) {
                 vista.mostrarFichaIngresada(pos, color);
             }

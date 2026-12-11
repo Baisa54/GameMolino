@@ -3,10 +3,16 @@ import ar.edu.unlu.molino195157.Modelo.Enums.Eventos;
 import ar.edu.unlu.molino195157.Modelo.Enums.Fase;
 import ar.edu.unlu.molino195157.Modelo.Estados.*;
 import ar.edu.unlu.molino195157.Modelo.Interfaces.IJuego;
+import ar.edu.unlu.molino195157.Modelo.Persistencia.AdministradorPartidasGuardadas;
 import ar.edu.unlu.molino195157.Modelo.Validaciones.*;
 import ar.edu.unlu.rmimvc.observer.ObservableRemoto;
 
 import java.awt.*;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.rmi.RemoteException;
 import java.util.List;
@@ -20,7 +26,7 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
     // Atributos
     //-------------------------------------------------------------------------------------
     private static Juego instancia;
-    private JuegoGuardado guardado;
+    private final AdministradorPartidasGuardadas administradorGuardados;
 
     //atributos administrativos
     private List<Jugador> jugadores;
@@ -61,7 +67,7 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         this.jugadores = new ArrayList<>();
         this.fichasColocadasJugador1 = 0;
         this.fichasColocadasJugador2 = 0;
-        this.guardado = null;
+        this.administradorGuardados = new AdministradorPartidasGuardadas();
     }
 
     //-------------------------------------------------------------------------------------
@@ -155,62 +161,6 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     public String getUltimaCasilla() {
         return ultimaCasilla;
-    }
-
-    public void setJugadores(List<Jugador> jugadores) {
-        this.jugadores = jugadores;
-    }
-
-    public void setJugador1(Jugador jugador1) {
-        this.jugador1 = jugador1;
-    }
-
-    public void setJugador2(Jugador jugador2) {
-        this.jugador2 = jugador2;
-    }
-
-    public void setTablero(Tablero tablero) {
-        this.tablero = tablero;
-    }
-
-    public void setEstadoActual(EstadoJuego estadoActual) {
-        this.estadoActual = estadoActual;
-    }
-
-    public void setAliasGanador(String aliasGanador) {
-        this.aliasGanador = aliasGanador;
-    }
-
-    public void setFichasColocadasJugador1(int fichasColocadasJugador1) {
-        this.fichasColocadasJugador1 = fichasColocadasJugador1;
-    }
-
-    public void setFichasColocadasJugador2(int fichasColocadasJugador2) {
-        this.fichasColocadasJugador2 = fichasColocadasJugador2;
-    }
-
-    public void setTurnoDeJugador(String turnoDeJugador) {
-        this.turnoDeJugador = turnoDeJugador;
-    }
-
-    public void setFichasEliminadasJugador1(int fichasEliminadasJugador1) {
-        this.fichasEliminadasJugador1 = fichasEliminadasJugador1;
-    }
-
-    public void setFichasEliminadasJugador2(int fichasEliminadasJugador2) {
-        this.fichasEliminadasJugador2 = fichasEliminadasJugador2;
-    }
-
-    public void setUltimoMovimientoPosiciones(String[] ultimoMovimientoPosiciones) {
-        this.ultimoMovimientoPosiciones = ultimoMovimientoPosiciones;
-    }
-
-    public void setUltimoJugador(String ultimoJugador) {
-        this.ultimoJugador = ultimoJugador;
-    }
-
-    public void setUltimaCasilla(String ultimaCasilla) {
-        this.ultimaCasilla = ultimaCasilla;
     }
 
     //-------------------------------------------------------------------------------------
@@ -525,9 +475,9 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     @Override
     public boolean continuarPartida() throws RemoteException {
-        if (this.guardado != null) {
-            guardado.restaurarEstado();
-            this.guardado = null;
+        MementoJuego memento = administradorGuardados.obtenerUltimo();
+        if (memento != null) {
+            restaurarMemento(memento);
             return true;
         }
         return false;
@@ -535,8 +485,92 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     @Override
     public void guardarPartida() throws RemoteException {
-        this.guardado = new JuegoGuardado();
+        administradorGuardados.guardar(crearMemento());
         reiniciar();
+    }
+
+    public MementoJuego crearMemento() {
+        return new MementoJuego(new SnapshotInterno(this));
+    }
+
+    public void restaurarMemento(MementoJuego memento) {
+        if (memento == null) {
+            return;
+        }
+        SnapshotInterno snapshot = memento.restaurarSnapshot();
+        this.jugadores = snapshot.jugadores;
+        this.jugador1 = snapshot.jugador1;
+        this.jugador2 = snapshot.jugador2;
+        this.tablero = snapshot.tablero;
+        this.estadoActual = snapshot.estadoActual;
+        this.aliasGanador = snapshot.aliasGanador;
+        this.fichasColocadasJugador1 = snapshot.fichasColocadasJugador1;
+        this.fichasColocadasJugador2 = snapshot.fichasColocadasJugador2;
+        this.turnoDeJugador = snapshot.turnoDeJugador;
+        this.fichasEliminadasJugador1 = snapshot.fichasEliminadasJugador1;
+        this.fichasEliminadasJugador2 = snapshot.fichasEliminadasJugador2;
+        this.ultimoMovimientoPosiciones = snapshot.ultimoMovimientoPosiciones;
+        this.ultimoJugador = snapshot.ultimoJugador;
+        this.ultimaCasilla = snapshot.ultimaCasilla;
+    }
+
+    public static class MementoJuego implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private final byte[] estadoSerializado;
+
+        private MementoJuego(SnapshotInterno snapshot) {
+            try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                 ObjectOutputStream oos = new ObjectOutputStream(baos)) {
+                oos.writeObject(snapshot);
+                this.estadoSerializado = baos.toByteArray();
+            } catch (IOException e) {
+                throw new IllegalStateException("No se pudo crear el memento de la partida.", e);
+            }
+        }
+
+        private SnapshotInterno restaurarSnapshot() {
+            try (ByteArrayInputStream bais = new ByteArrayInputStream(estadoSerializado);
+                 ObjectInputStream ois = new ObjectInputStream(bais)) {
+                return (SnapshotInterno) ois.readObject();
+            } catch (IOException | ClassNotFoundException e) {
+                throw new IllegalStateException("No se pudo restaurar el memento de la partida.", e);
+            }
+        }
+    }
+
+    private static class SnapshotInterno implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private final List<Jugador> jugadores;
+        private final Jugador jugador1;
+        private final Jugador jugador2;
+        private final Tablero tablero;
+        private final EstadoJuego estadoActual;
+        private final String aliasGanador;
+        private final int fichasColocadasJugador1;
+        private final int fichasColocadasJugador2;
+        private final String turnoDeJugador;
+        private final int fichasEliminadasJugador1;
+        private final int fichasEliminadasJugador2;
+        private final String[] ultimoMovimientoPosiciones;
+        private final String ultimoJugador;
+        private final String ultimaCasilla;
+
+        private SnapshotInterno(Juego juego) {
+            this.jugadores = new ArrayList<>(juego.jugadores);
+            this.jugador1 = juego.jugador1;
+            this.jugador2 = juego.jugador2;
+            this.tablero = juego.tablero;
+            this.estadoActual = juego.estadoActual;
+            this.aliasGanador = juego.aliasGanador;
+            this.fichasColocadasJugador1 = juego.fichasColocadasJugador1;
+            this.fichasColocadasJugador2 = juego.fichasColocadasJugador2;
+            this.turnoDeJugador = juego.turnoDeJugador;
+            this.fichasEliminadasJugador1 = juego.fichasEliminadasJugador1;
+            this.fichasEliminadasJugador2 = juego.fichasEliminadasJugador2;
+            this.ultimoMovimientoPosiciones = juego.ultimoMovimientoPosiciones;
+            this.ultimoJugador = juego.ultimoJugador;
+            this.ultimaCasilla = juego.ultimaCasilla;
+        }
     }
 
     @Override
@@ -582,7 +616,7 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
                 this.aliasGanador = jugador2.getAlias();
                 jugador2.sumarVictoria();
             }
-            this.guardado = null;
+            this.administradorGuardados.limpiar();
             cambiarEstado(new EstadoFinalizado());
             notificarObservadores(Eventos.GANADOR);
         }
