@@ -2,6 +2,7 @@ package ar.edu.unlu.molino195157.Modelo.Clases;
 import ar.edu.unlu.molino195157.Modelo.Enums.Eventos;
 import ar.edu.unlu.molino195157.Modelo.Enums.Fase;
 import ar.edu.unlu.molino195157.Modelo.Interfaces.IJuego;
+import ar.edu.unlu.molino195157.Modelo.Validaciones.*;
 import ar.edu.unlu.rmimvc.observer.ObservableRemoto;
 
 import java.awt.*;
@@ -42,6 +43,11 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
     private String[] ultimoMovimientoPosiciones;
     private String ultimoJugador;
     private String ultimaCasilla;
+
+    // Cadenas de validacion (transient por serializacion)
+    private transient ValidadorJugada cadenaIngresar;
+    private transient ValidadorJugada cadenaMover;
+    private transient ValidadorJugada cadenaEliminar;
 
     //-------------------------------------------------------------------------------------
     // Constructor
@@ -232,9 +238,48 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         this.isFinDePartida();
     }
 
-    private boolean aliasEsValido(String alias) {
+    public boolean aliasEsValido(String alias) {
         return (jugador1 != null && jugador1.getAlias().equalsIgnoreCase(alias)) ||
                 (jugador2 != null && jugador2.getAlias().equalsIgnoreCase(alias));
+    }
+
+    public String obtenerTurnoActual() {
+        return this.turnoDeJugador;
+    }
+
+    protected ValidadorJugada getCadenaIngresar() {
+        if (cadenaIngresar == null) {
+            cadenaIngresar = new ValidadorJugadorActivo();
+            cadenaIngresar
+                    .enlazarSiguiente(new ValidadorTurno())
+                    .enlazarSiguiente(new ValidadorPosicionValida())
+                    .enlazarSiguiente(new ValidadorCasillaLibre());
+        }
+        return cadenaIngresar;
+    }
+
+    protected ValidadorJugada getCadenaMover() {
+        if (cadenaMover == null) {
+            cadenaMover = new ValidadorJugadorActivo();
+            cadenaMover
+                    .enlazarSiguiente(new ValidadorTurno())
+                    .enlazarSiguiente(new ValidadorPosicionValida())
+                    .enlazarSiguiente(new ValidadorFichaPropia())
+                    .enlazarSiguiente(new ValidadorCasillaLibre())
+                    .enlazarSiguiente(new ValidadorAdyacencia());
+        }
+        return cadenaMover;
+    }
+
+    protected ValidadorJugada getCadenaEliminar() {
+        if (cadenaEliminar == null) {
+            cadenaEliminar = new ValidadorJugadorActivo();
+            cadenaEliminar
+                    .enlazarSiguiente(new ValidadorTurno())
+                    .enlazarSiguiente(new ValidadorPosicionValida())
+                    .enlazarSiguiente(new ValidadorFichaRival());
+        }
+        return cadenaEliminar;
     }
 
     //-------------------------------------------------------------------------------------
@@ -300,105 +345,80 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     @Override
     public boolean ingresarFicha(String posicion, String alias) throws RemoteException {
-        if (!aliasEsValido(alias)) return false;
-        Jugador jugador = buscarJugador(alias);
-
-        if(jugador.getAlias().equals(this.turnoDeJugador) && this.fase == Fase.PRIMERA_FASE)
-        {
-
-            boolean SePudoRealizar = this.tablero.ingresarFicha(alias, posicion);
-            if (SePudoRealizar)
-            {
-                if (jugador.getAlias().equals(jugador1.getAlias())) {
-                    this.fichasColocadasJugador1++;
-                    System.out.println(this.fichasColocadasJugador2);
-                } else if (jugador.getAlias().equals(jugador2.getAlias())) {
-                    this.fichasColocadasJugador2++;
-                    System.out.println(this.fichasColocadasJugador1);
-                }
-                this.ultimaCasilla = posicion;
-                this.ultimoJugador = alias;
-                notificarObservadores(Eventos.INGRESOFICHA);
-                if(!this.tablero.verificarSiHayMolino())
-                {
-                    this.cambiarTurno(alias);
-                }
-                else
-                {
-                    this.eliminarFichas = true;
-                    notificarObservadores(Eventos.MOLINO);
-                }
-            }
-            return SePudoRealizar;
-        }
-        else
-        {
+        if (this.fase != Fase.PRIMERA_FASE) {
             return false;
         }
+        if (!getCadenaIngresar().validar(new SolicitudJugada(this, this.tablero, alias, posicion))) {
+            return false;
+        }
+        Jugador jugador = buscarJugador(alias);
+        boolean sePudoRealizar = this.tablero.ingresarFicha(alias, posicion);
+        if (sePudoRealizar) {
+            if (jugador.getAlias().equals(jugador1.getAlias())) {
+                this.fichasColocadasJugador1++;
+                System.out.println(this.fichasColocadasJugador2);
+            } else if (jugador.getAlias().equals(jugador2.getAlias())) {
+                this.fichasColocadasJugador2++;
+                System.out.println(this.fichasColocadasJugador1);
+            }
+            this.ultimaCasilla = posicion;
+            this.ultimoJugador = alias;
+            notificarObservadores(Eventos.INGRESOFICHA);
+            if (!this.tablero.verificarSiHayMolino()) {
+                this.cambiarTurno(alias);
+            } else {
+                this.eliminarFichas = true;
+                notificarObservadores(Eventos.MOLINO);
+            }
+        }
+        return sePudoRealizar;
     }
 
     @Override
     public boolean moverFicha(String posicionA, String posicionB, String alias) throws RemoteException {
-        if (!aliasEsValido(alias)) return false;
-        Jugador jugador = buscarJugador(alias);
-
-        if(jugador.getAlias().equals(this.turnoDeJugador) && this.fase.equals(Fase.SEGUNDA_FASE))
-        {
-            boolean SePudoRealizar = this.tablero.moverFicha(alias, posicionA, posicionB);
-            if (SePudoRealizar)
-            {
-                this.ultimoMovimientoPosiciones = new String[] {posicionA, posicionB};
-                this.ultimoJugador = alias;
-                notificarObservadores(Eventos.MUEVEFICHA);
-                if(!this.tablero.verificarSiHayMolino())
-                {
-                    System.out.println("aca hay un problema (Juego movir ficha y no detecta molino en if)");
-                    this.cambiarTurno(alias);
-                }
-                else
-                {
-                    this.eliminarFichas = true;
-                    notificarObservadores(Eventos.MOLINO);
-                }
-            }
-            return SePudoRealizar;
-        }
-        else
-        {
+        if (!this.fase.equals(Fase.SEGUNDA_FASE)) {
             return false;
         }
+        if (!getCadenaMover().validar(new SolicitudJugada(this, this.tablero, alias, posicionA, posicionB))) {
+            return false;
+        }
+        boolean sePudoRealizar = this.tablero.moverFicha(alias, posicionA, posicionB);
+        if (sePudoRealizar) {
+            this.ultimoMovimientoPosiciones = new String[] {posicionA, posicionB};
+            this.ultimoJugador = alias;
+            notificarObservadores(Eventos.MUEVEFICHA);
+            if (!this.tablero.verificarSiHayMolino()) {
+                this.cambiarTurno(alias);
+            } else {
+                this.eliminarFichas = true;
+                notificarObservadores(Eventos.MOLINO);
+            }
+        }
+        return sePudoRealizar;
     }
 
     @Override
     public boolean eliminarFicha(String posicion, String alias) throws RemoteException {
-        if (!aliasEsValido(alias)) return false;
-        Jugador jugador = buscarJugador(alias);
-
-        if(jugador.getAlias().equals(this.turnoDeJugador) && this.eliminarFichas)
-        {
-            boolean variableLocal1 = this.tablero.eliminarFichaRival(alias, posicion);
-            if (variableLocal1)
-            {
-                this.eliminarFichas = false;
-                this.ultimaCasilla = posicion;
-                this.ultimoJugador = alias;
-                notificarObservadores(Eventos.FICHAELIMINADA);
-                if(Objects.equals(this.jugador1.getAlias(), alias))
-                {
-                    this.fichasEliminadasJugador1 += 1;
-                }
-                else if (Objects.equals(this.jugador2.getAlias(), alias))
-                {
-                    this.fichasEliminadasJugador2 += 1;
-                }
-                this.cambiarTurno(alias);
-            }
-            return variableLocal1;
-        }
-        else
-        {
+        if (!this.eliminarFichas) {
             return false;
         }
+        if (!getCadenaEliminar().validar(new SolicitudJugada(this, this.tablero, alias, posicion))) {
+            return false;
+        }
+        boolean variableLocal1 = this.tablero.eliminarFichaRival(alias, posicion);
+        if (variableLocal1) {
+            this.eliminarFichas = false;
+            this.ultimaCasilla = posicion;
+            this.ultimoJugador = alias;
+            notificarObservadores(Eventos.FICHAELIMINADA);
+            if (Objects.equals(this.jugador1.getAlias(), alias)) {
+                this.fichasEliminadasJugador1 += 1;
+            } else if (Objects.equals(this.jugador2.getAlias(), alias)) {
+                this.fichasEliminadasJugador2 += 1;
+            }
+            this.cambiarTurno(alias);
+        }
+        return variableLocal1;
     }
 
     @Override

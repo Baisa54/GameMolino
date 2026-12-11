@@ -99,6 +99,11 @@ public class Tablero implements Serializable {
     // Metodos
     //-------------------------------------------------------------------------------------
 
+    public Posicion transformarPosicion(String posicion)
+    {
+        return this.tdp.stringToPosicion(posicion);
+    }
+
     public Casilla obtenerCasilla(Posicion posicion)
     {
         return Casillas.get(posicion);
@@ -111,18 +116,10 @@ public class Tablero implements Serializable {
 
         if (!obtenerCasilla(posicionVariableLocal).isOcupado())
         {
-            if(!obtenerCasilla(posicionVariableLocal).isOcupado()) {
-                obtenerCasilla(posicionVariableLocal).asignarCasillaConFicha(alias);
-                return true;
-            }
-            else {
-                return false;
-            }
+            obtenerCasilla(posicionVariableLocal).asignarCasillaConFicha(alias);
+            return true;
         }
-        else
-        {
-            return false;
-        }
+        return false;
     }
 
     public Boolean moverFicha (String alias, String posicionA, String posicionB)
