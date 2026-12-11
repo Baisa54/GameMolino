@@ -1,20 +1,13 @@
 package ar.edu.unlu.molino195157.Vista;
 
-import ar.edu.unlu.molino195157.Controlador.Controlador;
-import java.util.HashMap;
-import java.util.Map;
-
 import javax.swing.*;
 import java.awt.*;
 
-public class VistaConsola extends JFrame implements IVista {
+public class VistaConsola extends VistaBase {
     private JPanel panelPrincipal;
-    private JPanel panelTablero;
     private JTextArea txtSalida;
     private JTextField txtEntrada;
     private JButton btnEnter;
-    private Controlador controlador;
-    private Map<String, JButton> botonesPorPosicion = new HashMap<>();
 
     public VistaConsola() {
         setTitle("Molino - Consola Visual");
@@ -26,8 +19,6 @@ public class VistaConsola extends JFrame implements IVista {
         panelPrincipal = new JPanel(new BorderLayout());
 
         // PANEL IZQUIERDO: tablero
-        panelTablero = new JPanel(new GridLayout(7, 7));
-        panelTablero.setPreferredSize(new Dimension(450, 450)); // Tamaño fijo tablero
         inicializarTablero();
         panelTablero.setVisible(false);  // Oculta el tablero al inicio
         panelPrincipal.add(panelTablero, BorderLayout.WEST);
@@ -68,56 +59,13 @@ public class VistaConsola extends JFrame implements IVista {
     }
 
     public void inicializarTablero() {
-        panelTablero.removeAll();
-        panelTablero.setLayout(new GridLayout(7, 7));
-        panelTablero.setBackground(Color.LIGHT_GRAY); // o LIGHT_GRAY si querés
+        construirTableroBase();
+        panelTablero.setBackground(Color.LIGHT_GRAY);
+    }
 
-        String[][] diseño = {
-                {"A1", "—", "—", "D1", "—", "—", "G1"},
-                {"|", "B2", "—", "D2", "—", "F2", "|"},
-                {"|", "|", "C3", "D3", "E3", "|", "|"},
-                {"A4", "B4", "C4", "", "E4", "F4", "G4"},
-                {"|", "|", "C5", "D5", "E5", "|", "|"},
-                {"|", "B6", "—", "D6", "—", "F6", "|"},
-                {"A7", "—", "—", "D7", "—", "—", "G7"}
-        };
-
-        Font fuente = new Font("Arial", Font.BOLD, 18);
-        botonesPorPosicion.clear(); // Limpia por si se reinicia
-
-        for (int i = 0; i < 7; i++) {
-            for (int j = 0; j < 7; j++) {
-                String celda = diseño[i][j];
-
-                switch (celda) {
-                    case "—" -> panelTablero.add(new PanelLinea(true, false));
-                    case "|" -> panelTablero.add(new PanelLinea(false, true));
-                    case "" -> panelTablero.add(new JPanel()); // celda vacía
-                    default -> {
-                        JButton boton = new JButton(celda);
-                        boton.setFocusable(false); // no recibe foco
-                        boton.setRequestFocusEnabled(false); // no permite que el foco lo seleccione
-                        boton.setContentAreaFilled(false); // evita el relleno celeste por defecto
-                        boton.setOpaque(true); // pero seguimos permitiendo fondo sólido
-                        boton.setBackground(Color.GRAY); // fondo gris
-                        boton.setForeground(new Color(0x0077FF)); // texto azul
-                        boton.setBorderPainted(false); // sin borde
-                        boton.setFocusPainted(false); // sin borde azul de selección
-
-
-                        panelTablero.add(boton);
-                        botonesPorPosicion.put(celda, boton);
-
-
-                        panelTablero.add(boton);
-                        botonesPorPosicion.put(celda, boton);
-                    }
-                }
-            }
-        }
-
-        panelTablero.revalidate();
-        panelTablero.repaint();
+    @Override
+    protected void configurarBotonCasilla(JButton boton, String posicion) {
+        boton.setRequestFocusEnabled(false);
     }
 
     private void procesarEntrada(String comando) {
@@ -193,61 +141,6 @@ public class VistaConsola extends JFrame implements IVista {
                        \s""");
             }
             default -> mostrarMensaje("Comando no reconocido.");
-        }
-    }
-
-    @Override
-    public void reiniciarTablero() {
-        for (Map.Entry<String, JButton> entry : botonesPorPosicion.entrySet()) {
-            String posicion = entry.getKey();
-            JButton boton = entry.getValue();
-
-            boton.setText(posicion);
-            boton.setBackground(Color.GRAY);
-        }
-
-        mostrarMensaje("El tablero ha sido reiniciado.");
-    }
-
-    @Override
-    public void setControlador(Controlador controlador) {
-        this.controlador = controlador;
-    }
-
-    @Override
-    public void iniciar() {
-        setVisible(true);
-    }
-
-    @Override
-    public void mostrarFichaIngresada(String posicion, Color color) {
-        JButton boton = botonesPorPosicion.get(posicion);
-        if (boton != null) {
-            boton.setBackground(color);
-        }
-    }
-
-    @Override
-    public void mostrarFichaMovida(String desde, String hasta, Color color) {
-        JButton botonDesde = botonesPorPosicion.get(desde);
-        JButton botonHasta = botonesPorPosicion.get(hasta);
-
-        if (botonDesde != null && botonHasta != null) {
-            botonDesde.setText(desde); // Restaurar etiqueta original
-            botonDesde.setBackground(Color.GRAY); // Color por defecto del tablero
-
-            botonHasta.setBackground(color);
-        } else {
-            mostrarMensaje("Error al mover ficha");
-        }
-    }
-
-    @Override
-    public void mostrarFichaEliminada(String posicion) {
-        JButton boton = botonesPorPosicion.get(posicion);
-        if (boton != null) {
-            boton.setText(posicion);
-            boton.setBackground(Color.GRAY);
         }
     }
 

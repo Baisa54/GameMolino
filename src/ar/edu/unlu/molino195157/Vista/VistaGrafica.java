@@ -1,35 +1,22 @@
 package ar.edu.unlu.molino195157.Vista;
 
-import ar.edu.unlu.molino195157.Controlador.Controlador;
-
-import java.util.Queue;
-import java.util.LinkedList;
 import javax.swing.*;
 import java.awt.*;
-import java.util.HashMap;
-import java.util.Map;
 
-public class VistaGrafica extends JFrame implements IVista {
+public class VistaGrafica extends VistaBase {
     private JPanel panelPrincipal;
-    private JPanel panelTablero;
     private JPanel panelAcciones;
     private JPanel panelMensajes;
     private String accionActual = "";
-    private Map<String, JButton> botonesPorPosicion = new HashMap<>();
     private JButton btnIngresar;
     private JButton btnEliminar;
     private JButton btnMover;
     private String posicionOrigen = null;
-    private final Queue<String> colaMensajes = new LinkedList<>();
-    private boolean dialogoAbierto = false;
-    private CardLayout layoutMensajes;
-    private JPanel contenedorVistas;
     private JTextArea areaChat;
     private CardLayout layoutAcciones;
     private JPanel contenedorAcciones; // Contenedor con CardLayout
     private JPanel panelInicio; // botones de registrarse, etc.
     private JPanel panelJuego;  // botones de jugar (ingresar, mover, eliminar)
-    private Controlador controlador;
 
     public VistaGrafica() {
         setTitle("Molino - Vista Gráfica");
@@ -39,7 +26,7 @@ public class VistaGrafica extends JFrame implements IVista {
 
         panelPrincipal = new JPanel(new BorderLayout());
 
-        construirPanelTablero();
+        construirTableroBase();
         construirPanelAcciones();
         construirPanelMensajes();
 
@@ -51,44 +38,9 @@ public class VistaGrafica extends JFrame implements IVista {
         setContentPane(panelPrincipal);
     }
 
-    private void construirPanelTablero() {
-        panelTablero = new JPanel(new GridLayout(7, 7));
-        panelTablero.setPreferredSize(new Dimension(450, 450));
-        String[][] diseño = {
-                {"A1", "—", "—", "D1", "—", "—", "G1"},
-                {"|", "B2", "—", "D2", "—", "F2", "|"},
-                {"|", "|", "C3", "D3", "E3", "|", "|"},
-                {"A4", "B4", "C4", "", "E4", "F4", "G4"},
-                {"|", "|", "C5", "D5", "E5", "|", "|"},
-                {"|", "B6", "—", "D6", "—", "F6", "|"},
-                {"A7", "—", "—", "D7", "—", "—", "G7"}
-        };
-
-        for (int i = 0; i < 7; i++) {
-            for (int j = 0; j < 7; j++) {
-                String celda = diseño[i][j];
-                switch (celda) {
-                    case "—" -> panelTablero.add(new PanelLinea(true, false));
-                    case "|" -> panelTablero.add(new PanelLinea(false, true));
-                    case "" -> panelTablero.add(new JPanel());
-                    default -> {
-                        JButton boton = new JButton(celda);
-                        boton.setFocusable(false);
-                        boton.setContentAreaFilled(false);
-                        boton.setOpaque(true);
-                        boton.setBackground(Color.GRAY);
-                        boton.setForeground(new Color(0x0077FF));
-                        boton.setBorderPainted(false);
-                        boton.setFocusPainted(false);
-
-                        boton.addActionListener(e -> manejarClick(celda));
-
-                        botonesPorPosicion.put(celda, boton);
-                        panelTablero.add(boton);
-                    }
-                }
-            }
-        }
+    @Override
+    protected void configurarBotonCasilla(JButton boton, String posicion) {
+        boton.addActionListener(e -> manejarClick(posicion));
     }
 
     private JButton crearBotonAccion(String nombre) {
@@ -196,16 +148,6 @@ public class VistaGrafica extends JFrame implements IVista {
         btnMover.setBackground(accionActual.equals("mover") ? activo : inactivo);
     }
 
-    private void actualizarBotonesAccion(JToggleButton seleccionado, JToggleButton[] todos, Color verdeOscuro, Color bordo) {
-        for (JToggleButton boton : todos) {
-            if (boton == seleccionado) {
-                boton.setBackground(verdeOscuro);
-            } else {
-                boton.setBackground(bordo);
-            }
-        }
-    }
-
     private void construirPanelMensajes() {
         panelMensajes = new JPanel(new BorderLayout());
         panelMensajes.setPreferredSize(new Dimension(200, 600));
@@ -239,77 +181,11 @@ public class VistaGrafica extends JFrame implements IVista {
     }
 
     @Override
-    public void mostrarFichaIngresada(String posicion, Color color) {
-        JButton boton = botonesPorPosicion.get(posicion);
-        if (boton != null) boton.setBackground(color);
-    }
-
-    @Override
-    public void mostrarFichaEliminada(String posicion) {
-        JButton boton = botonesPorPosicion.get(posicion);
-        if (boton != null) {
-            boton.setText(posicion);
-            boton.setBackground(Color.GRAY);
-        }
-    }
-
-    @Override
-    public void mostrarFichaMovida(String desde, String hasta, Color color) {
-        JButton bDesde = botonesPorPosicion.get(desde);
-        JButton bHasta = botonesPorPosicion.get(hasta);
-        if (bDesde != null && bHasta != null) {
-            bDesde.setBackground(Color.GRAY);
-            bDesde.setText(desde);
-            bHasta.setBackground(color);
-        }
-    }
-
-    @Override
     public void mostrarMensaje(String mensaje) {
         SwingUtilities.invokeLater(() -> {
             areaChat.append("• " + mensaje + "\n");
             areaChat.setCaretPosition(areaChat.getDocument().getLength()); // auto-scroll al final
         });
-    }
-
-    private void mostrarSiguienteMensaje() {
-        SwingUtilities.invokeLater(() -> {
-            String siguienteMensaje;
-            synchronized (colaMensajes) {
-                siguienteMensaje = colaMensajes.poll();
-                if (siguienteMensaje == null) {
-                    dialogoAbierto = false;
-                    return;
-                }
-                dialogoAbierto = true;
-            }
-            JOptionPane.showMessageDialog(this, siguienteMensaje);
-            synchronized (colaMensajes) {
-                dialogoAbierto = false;
-            }
-            // Mostrar el próximo mensaje si hay más
-            mostrarSiguienteMensaje();
-        });
-    }
-
-
-    @Override
-    public void setControlador(Controlador controlador) {
-        this.controlador = controlador;
-    }
-
-    @Override
-    public void iniciar() {
-        setVisible(true);
-    }
-
-    @Override
-    public void reiniciarTablero() {
-        for (Map.Entry<String, JButton> entry : botonesPorPosicion.entrySet()) {
-            entry.getValue().setText(entry.getKey());
-            entry.getValue().setBackground(Color.GRAY);
-        }
-        mostrarMensaje("El tablero fue reiniciado.");
     }
 
     private void mostrarVentanaRegistro() {
