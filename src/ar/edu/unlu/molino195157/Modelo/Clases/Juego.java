@@ -1,6 +1,7 @@
 package ar.edu.unlu.molino195157.Modelo.Clases;
 import ar.edu.unlu.molino195157.Modelo.Enums.Eventos;
 import ar.edu.unlu.molino195157.Modelo.Enums.Fase;
+import ar.edu.unlu.molino195157.Modelo.Estados.*;
 import ar.edu.unlu.molino195157.Modelo.Interfaces.IJuego;
 import ar.edu.unlu.molino195157.Modelo.Validaciones.*;
 import ar.edu.unlu.rmimvc.observer.ObservableRemoto;
@@ -28,14 +29,13 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
     private Jugador jugador1;
     private Jugador jugador2;
     private Tablero tablero;
-    private Fase fase;
+    private EstadoJuego estadoActual;
     private String aliasGanador;
 
     //Atributos Propios
     private int fichasColocadasJugador1;
     private int fichasColocadasJugador2;
     private String turnoDeJugador;
-    private boolean eliminarFichas;
     private int fichasEliminadasJugador1;
     private int fichasEliminadasJugador2;
 
@@ -54,9 +54,8 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
     //-------------------------------------------------------------------------------------
 
     private Juego() {
-        this.fase = Fase.SIN_COMENZAR;
+        this.estadoActual = new EstadoSinComenzar();
         this.tablero = new Tablero();
-        this.eliminarFichas = false;
         this.fichasEliminadasJugador1 = 0;
         this.fichasEliminadasJugador2 = 0;
         this.jugadores = new ArrayList<>();
@@ -110,8 +109,16 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         return tablero;
     }
 
+    public EstadoJuego getEstadoActual() {
+        return estadoActual;
+    }
+
+    public void cambiarEstado(EstadoJuego nuevoEstado) {
+        this.estadoActual = nuevoEstado;
+    }
+
     public Fase getFase() {
-        return fase;
+        return estadoActual.getFase();
     }
 
     public String getAliasGanador() {
@@ -127,7 +134,7 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
     }
 
     public boolean isEliminarFichas() {
-        return eliminarFichas;
+        return estadoActual.permiteEliminarFicha();
     }
 
     public int getFichasEliminadasJugador1() {
@@ -166,8 +173,8 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         this.tablero = tablero;
     }
 
-    public void setFase(Fase fase) {
-        this.fase = fase;
+    public void setEstadoActual(EstadoJuego estadoActual) {
+        this.estadoActual = estadoActual;
     }
 
     public void setAliasGanador(String aliasGanador) {
@@ -184,10 +191,6 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     public void setTurnoDeJugador(String turnoDeJugador) {
         this.turnoDeJugador = turnoDeJugador;
-    }
-
-    public void setEliminarFichas(boolean eliminarFichas) {
-        this.eliminarFichas = eliminarFichas;
     }
 
     public void setFichasEliminadasJugador1(int fichasEliminadasJugador1) {
@@ -312,7 +315,7 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     private void arrancaJuego() throws RemoteException {
         if (jugador1 != null && jugador2 != null) {
-            this.fase = Fase.PRIMERA_FASE;
+            cambiarEstado(new EstadoPrimeraFase());
             this.turnoDeJugador = jugador1.getAlias();
             notificarObservadores(Eventos.COMIENZO);
         }
@@ -345,9 +348,10 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     @Override
     public boolean ingresarFicha(String posicion, String alias) throws RemoteException {
-        if (this.fase != Fase.PRIMERA_FASE) {
-            return false;
-        }
+        return this.estadoActual.ingresarFicha(this, posicion, alias);
+    }
+
+    public boolean ejecutarIngresoFicha(String posicion, String alias) throws RemoteException {
         if (!getCadenaIngresar().validar(new SolicitudJugada(this, this.tablero, alias, posicion))) {
             return false;
         }
@@ -356,10 +360,8 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         if (sePudoRealizar) {
             if (jugador.getAlias().equals(jugador1.getAlias())) {
                 this.fichasColocadasJugador1++;
-                System.out.println(this.fichasColocadasJugador2);
             } else if (jugador.getAlias().equals(jugador2.getAlias())) {
                 this.fichasColocadasJugador2++;
-                System.out.println(this.fichasColocadasJugador1);
             }
             this.ultimaCasilla = posicion;
             this.ultimoJugador = alias;
@@ -367,7 +369,7 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
             if (!this.tablero.verificarSiHayMolino()) {
                 this.cambiarTurno(alias);
             } else {
-                this.eliminarFichas = true;
+                cambiarEstado(new EstadoEliminandoFicha(Fase.PRIMERA_FASE));
                 notificarObservadores(Eventos.MOLINO);
             }
         }
@@ -376,9 +378,10 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     @Override
     public boolean moverFicha(String posicionA, String posicionB, String alias) throws RemoteException {
-        if (!this.fase.equals(Fase.SEGUNDA_FASE)) {
-            return false;
-        }
+        return this.estadoActual.moverFicha(this, posicionA, posicionB, alias);
+    }
+
+    public boolean ejecutarMovimientoFicha(String posicionA, String posicionB, String alias) throws RemoteException {
         if (!getCadenaMover().validar(new SolicitudJugada(this, this.tablero, alias, posicionA, posicionB))) {
             return false;
         }
@@ -390,7 +393,7 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
             if (!this.tablero.verificarSiHayMolino()) {
                 this.cambiarTurno(alias);
             } else {
-                this.eliminarFichas = true;
+                cambiarEstado(new EstadoEliminandoFicha(Fase.SEGUNDA_FASE));
                 notificarObservadores(Eventos.MOLINO);
             }
         }
@@ -399,17 +402,18 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     @Override
     public boolean eliminarFicha(String posicion, String alias) throws RemoteException {
-        if (!this.eliminarFichas) {
-            return false;
-        }
+        return this.estadoActual.eliminarFicha(this, posicion, alias);
+    }
+
+    public boolean ejecutarEliminacionFicha(String posicion, String alias, Fase fasePrevia) throws RemoteException {
         if (!getCadenaEliminar().validar(new SolicitudJugada(this, this.tablero, alias, posicion))) {
             return false;
         }
-        boolean variableLocal1 = this.tablero.eliminarFichaRival(alias, posicion);
-        if (variableLocal1) {
-            this.eliminarFichas = false;
+        boolean eliminada = this.tablero.eliminarFichaRival(alias, posicion);
+        if (eliminada) {
             this.ultimaCasilla = posicion;
             this.ultimoJugador = alias;
+            cambiarEstado(fasePrevia == Fase.PRIMERA_FASE ? new EstadoPrimeraFase() : new EstadoSegundaFase());
             notificarObservadores(Eventos.FICHAELIMINADA);
             if (Objects.equals(this.jugador1.getAlias(), alias)) {
                 this.fichasEliminadasJugador1 += 1;
@@ -418,7 +422,7 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
             }
             this.cambiarTurno(alias);
         }
-        return variableLocal1;
+        return eliminada;
     }
 
     @Override
@@ -464,9 +468,9 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         this.tablero = new Tablero();
 
         // Resetear estado del juego
-        this.fase = Fase.SIN_COMENZAR;
+        cambiarEstado(new EstadoSinComenzar());
+        this.aliasGanador = null;
         this.turnoDeJugador = null;
-        this.eliminarFichas = false;
         this.fichasEliminadasJugador1 = 0;
         this.fichasEliminadasJugador2 = 0;
         this.fichasColocadasJugador1 = 0;
@@ -500,20 +504,22 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     @Override
     public boolean rendirse(String alias) throws RemoteException {
-        if (this.fase == Fase.SIN_COMENZAR){return false;}
-        if (jugador1.getAlias().equals(alias))
-        {
+        return this.estadoActual.rendirse(this, alias);
+    }
+
+    public boolean ejecutarRendicion(String alias) throws RemoteException {
+        if (!aliasEsValido(alias)) {
+            return false;
+        }
+        if (jugador1.getAlias().equalsIgnoreCase(alias)) {
             this.aliasGanador = jugador2.getAlias();
             jugador2.sumarVictoria();
-            notificarObservadores(Eventos.GANADOR);
-            this.fase = Fase.FINALIZADO;
-        }
-        else {
+        } else {
             this.aliasGanador = jugador1.getAlias();
-            notificarObservadores(Eventos.GANADOR);
-            this.fase = Fase.FINALIZADO;
             jugador1.sumarVictoria();
         }
+        cambiarEstado(new EstadoFinalizado());
+        notificarObservadores(Eventos.GANADOR);
         return true;
     }
 
@@ -557,28 +563,28 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
     }
 
     private void isSegundaFase() throws RemoteException {
-        if (this.fichasColocadasJugador1 >= 9 && this.fichasColocadasJugador2 >= 9 && this.fase.equals(Fase.PRIMERA_FASE)){
-            this.fase = Fase.SEGUNDA_FASE;
-            System.out.println(this.fase);
+        if (this.fichasColocadasJugador1 >= 9 && this.fichasColocadasJugador2 >= 9
+                && this.estadoActual.getFase() == Fase.PRIMERA_FASE
+                && !this.estadoActual.permiteEliminarFicha()) {
+            cambiarEstado(new EstadoSegundaFase());
+            System.out.println(this.estadoActual.getFase());
             notificarObservadores(Eventos.SEGUNDAFASE);
         }
     }
 
     private void isFinDePartida() throws RemoteException {
-        if ((this.fichasEliminadasJugador1 >= 7 || this.fichasEliminadasJugador2 >= 7) && this.fase == Fase.SEGUNDA_FASE)
-        {
-            if(this.fichasEliminadasJugador1 >= 7){
+        if ((this.fichasEliminadasJugador1 >= 7 || this.fichasEliminadasJugador2 >= 7)
+                && this.estadoActual.getFase() == Fase.SEGUNDA_FASE) {
+            if (this.fichasEliminadasJugador1 >= 7) {
                 this.aliasGanador = jugador1.getAlias();
                 jugador1.sumarVictoria();
-                this.guardado = null;
-            }
-            else{
+            } else {
                 this.aliasGanador = jugador2.getAlias();
                 jugador2.sumarVictoria();
-                this.guardado = null;
             }
+            this.guardado = null;
+            cambiarEstado(new EstadoFinalizado());
             notificarObservadores(Eventos.GANADOR);
-            this.fase = Fase.FINALIZADO;
         }
     }
 }
