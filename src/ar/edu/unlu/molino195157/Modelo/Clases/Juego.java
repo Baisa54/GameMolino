@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.Objects;
 
 public class Juego extends ObservableRemoto implements IJuego, Serializable {
+    private static final long serialVersionUID = 1L;
+
     //-------------------------------------------------------------------------------------
     // Atributos
     //-------------------------------------------------------------------------------------
@@ -60,7 +62,7 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
     //-------------------------------------------------------------------------------------
     // Metodo Singleton
     //-------------------------------------------------------------------------------------
-    public static Juego getInstancia() {
+    public static synchronized Juego getInstancia() {
         if (instancia == null) {
             instancia = new Juego();
         }
@@ -71,8 +73,15 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
     // instancia para serializar
     //-------------------------------------------------------------------------------------
 
-    public static void setInstancia(Juego nuevaInstancia) {
-        instancia = nuevaInstancia;
+    public static synchronized void setInstancia(Juego nuevaInstancia) {
+        if (nuevaInstancia != null) {
+            instancia = nuevaInstancia;
+        }
+    }
+
+    private Object readResolve() {
+        setInstancia(this);
+        return getInstancia();
     }
 
     //-------------------------------------------------------------------------------------
@@ -409,9 +418,9 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
 
     @Override
     public Color consultarColor(String alias) throws RemoteException{
-        if (jugador1 != null && alias.equals(jugador1.getAlias())) {
+        if (jugador1 != null && Objects.equals(alias, jugador1.getAlias())) {
             return Color.WHITE;
-        } else if (jugador2 != null && alias.equals(jugador2.getAlias())) {
+        } else if (jugador2 != null && Objects.equals(alias, jugador2.getAlias())) {
             return Color.BLACK;
         }
         return null;
