@@ -230,7 +230,8 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
             cadenaEliminar
                     .enlazarSiguiente(new ValidadorTurno())
                     .enlazarSiguiente(new ValidadorPosicionValida())
-                    .enlazarSiguiente(new ValidadorFichaRival());
+                    .enlazarSiguiente(new ValidadorFichaRival())
+                    .enlazarSiguiente(new ValidadorProteccionMolino());
         }
         return cadenaEliminar;
     }
@@ -607,15 +608,26 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
     }
 
     private void isFinDePartida() throws RemoteException {
-        if ((this.fichasEliminadasJugador1 >= 7 || this.fichasEliminadasJugador2 >= 7)
-                && this.estadoActual.getFase() == Fase.SEGUNDA_FASE) {
-            if (this.fichasEliminadasJugador1 >= 7) {
-                this.aliasGanador = jugador1.getAlias();
-                jugador1.sumarVictoria();
-            } else {
-                this.aliasGanador = jugador2.getAlias();
-                jugador2.sumarVictoria();
+        if (this.estadoActual.getFase() != Fase.SEGUNDA_FASE || this.estadoActual.permiteEliminarFicha()) {
+            return;
+        }
+
+        Jugador ganador = null;
+        if (this.fichasEliminadasJugador1 >= 7) {
+            ganador = this.jugador1;
+        } else if (this.fichasEliminadasJugador2 >= 7) {
+            ganador = this.jugador2;
+        } else if (this.turnoDeJugador != null && !this.tablero.tieneMovimientosDisponibles(this.turnoDeJugador)) {
+            if (this.jugador1 != null && this.jugador1.getAlias().equals(this.turnoDeJugador)) {
+                ganador = this.jugador2;
+            } else if (this.jugador2 != null && this.jugador2.getAlias().equals(this.turnoDeJugador)) {
+                ganador = this.jugador1;
             }
+        }
+
+        if (ganador != null) {
+            this.aliasGanador = ganador.getAlias();
+            ganador.sumarVictoria();
             this.administradorGuardados.limpiar();
             cambiarEstado(new EstadoFinalizado());
             notificarObservadores(Eventos.GANADOR);

@@ -4,9 +4,12 @@ import ar.edu.unlu.molino195157.Modelo.Enums.Posicion;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public class Tablero implements Serializable {
     //-------------------------------------------------------------------------------------
@@ -19,6 +22,7 @@ public class Tablero implements Serializable {
     // atributos propios
     private HashMap<Posicion, Casilla> Casillas;
     private List<CombinacionDeMolino> molinos;
+    private List<Posicion[]> combinacionesMolinoPosiciones;
 
 
     //-------------------------------------------------------------------------------------
@@ -29,6 +33,7 @@ public class Tablero implements Serializable {
     {
         this.Casillas = new HashMap<>();
         this.molinos = new ArrayList<>();
+        this.combinacionesMolinoPosiciones = new ArrayList<>();
         this.tdp = new TransformadorDePosiciones();
 
         // Llenar el HashMap con objetos Casilla, su clave sera Posicion.
@@ -39,30 +44,30 @@ public class Tablero implements Serializable {
         }
 
         //Molinos verticales
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.A1), obtenerCasilla(Posicion.A4), obtenerCasilla(Posicion.A7)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.B2), obtenerCasilla(Posicion.B4), obtenerCasilla(Posicion.B6)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.C3), obtenerCasilla(Posicion.C4), obtenerCasilla(Posicion.C5)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.D1), obtenerCasilla(Posicion.D2), obtenerCasilla(Posicion.D3)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.D5), obtenerCasilla(Posicion.D6), obtenerCasilla(Posicion.D7)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.E3), obtenerCasilla(Posicion.E4), obtenerCasilla(Posicion.E5)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.F2), obtenerCasilla(Posicion.F4), obtenerCasilla(Posicion.F6)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.G1), obtenerCasilla(Posicion.G4), obtenerCasilla(Posicion.G7)));
+        registrarMolino(Posicion.A1, Posicion.A4, Posicion.A7);
+        registrarMolino(Posicion.B2, Posicion.B4, Posicion.B6);
+        registrarMolino(Posicion.C3, Posicion.C4, Posicion.C5);
+        registrarMolino(Posicion.D1, Posicion.D2, Posicion.D3);
+        registrarMolino(Posicion.D5, Posicion.D6, Posicion.D7);
+        registrarMolino(Posicion.E3, Posicion.E4, Posicion.E5);
+        registrarMolino(Posicion.F2, Posicion.F4, Posicion.F6);
+        registrarMolino(Posicion.G1, Posicion.G4, Posicion.G7);
 
         //Molinos horizontales
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.A1), obtenerCasilla(Posicion.D1), obtenerCasilla(Posicion.G1)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.B2), obtenerCasilla(Posicion.D2), obtenerCasilla(Posicion.F2)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.C3), obtenerCasilla(Posicion.D3), obtenerCasilla(Posicion.E3)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.C5), obtenerCasilla(Posicion.D5), obtenerCasilla(Posicion.E5)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.A7), obtenerCasilla(Posicion.D7), obtenerCasilla(Posicion.G7)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.B6), obtenerCasilla(Posicion.D6), obtenerCasilla(Posicion.F6)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.A4), obtenerCasilla(Posicion.B4), obtenerCasilla(Posicion.C4)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.E4), obtenerCasilla(Posicion.F4), obtenerCasilla(Posicion.G4)));
+        registrarMolino(Posicion.A1, Posicion.D1, Posicion.G1);
+        registrarMolino(Posicion.B2, Posicion.D2, Posicion.F2);
+        registrarMolino(Posicion.C3, Posicion.D3, Posicion.E3);
+        registrarMolino(Posicion.C5, Posicion.D5, Posicion.E5);
+        registrarMolino(Posicion.A7, Posicion.D7, Posicion.G7);
+        registrarMolino(Posicion.B6, Posicion.D6, Posicion.F6);
+        registrarMolino(Posicion.A4, Posicion.B4, Posicion.C4);
+        registrarMolino(Posicion.E4, Posicion.F4, Posicion.G4);
 
         //Molinos Diagonales
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.A7), obtenerCasilla(Posicion.B6), obtenerCasilla(Posicion.C5)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.A1), obtenerCasilla(Posicion.B2), obtenerCasilla(Posicion.C3)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.E3), obtenerCasilla(Posicion.F2), obtenerCasilla(Posicion.G1)));
-        molinos.add(new CombinacionDeMolino(obtenerCasilla(Posicion.E5), obtenerCasilla(Posicion.F6), obtenerCasilla(Posicion.G7)));
+        registrarMolino(Posicion.A7, Posicion.B6, Posicion.C5);
+        registrarMolino(Posicion.A1, Posicion.B2, Posicion.C3);
+        registrarMolino(Posicion.E3, Posicion.F2, Posicion.G1);
+        registrarMolino(Posicion.E5, Posicion.F6, Posicion.G7);
 
         // Establecer adyacentes para cada casilla
         obtenerCasilla(Posicion.A1).setListaAdyascenteAdyascente(Posicion.A4, Posicion.D1);
@@ -185,12 +190,136 @@ public class Tablero implements Serializable {
         }
     }
 
+    private void registrarMolino(Posicion p1, Posicion p2, Posicion p3) {
+        molinos.add(new CombinacionDeMolino(obtenerCasilla(p1), obtenerCasilla(p2), obtenerCasilla(p3)));
+        combinacionesMolinoPosiciones.add(new Posicion[] { p1, p2, p3 });
+    }
+
+    public List<Posicion[]> getCombinacionesMolinoPosiciones() {
+        return Collections.unmodifiableList(combinacionesMolinoPosiciones);
+    }
+
+    public boolean estaEnMolino(Posicion posicion) {
+        if (posicion == null || posicion == Posicion.POSICION_NULA) {
+            return false;
+        }
+        Casilla casilla = obtenerCasilla(posicion);
+        if (casilla == null || !casilla.isOcupado()) {
+            return false;
+        }
+        for (CombinacionDeMolino molino : molinos) {
+            if (molino.contieneCasilla(casilla) && molino.estaFormandoMolino()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean todasLasFichasEnMolino(String alias) {
+        if (alias == null) {
+            return false;
+        }
+        int cantidadFichas = 0;
+        for (Posicion pos : Posicion.values()) {
+            if (pos == Posicion.POSICION_NULA) {
+                continue;
+            }
+            Casilla casilla = obtenerCasilla(pos);
+            if (casilla.isOcupado() && Objects.equals(alias, casilla.getBando())) {
+                cantidadFichas++;
+                if (!estaEnMolino(pos)) {
+                    return false;
+                }
+            }
+        }
+        return cantidadFichas > 0;
+    }
+
+    public boolean puedeEliminarseFicha(String aliasAtacante, Posicion posicion) {
+        if (aliasAtacante == null || posicion == null || posicion == Posicion.POSICION_NULA) {
+            return false;
+        }
+        Casilla casilla = obtenerCasilla(posicion);
+        if (casilla == null || !casilla.isOcupado() || Objects.equals(aliasAtacante, casilla.getBando())) {
+            return false;
+        }
+        return !estaEnMolino(posicion) || todasLasFichasEnMolino(casilla.getBando());
+    }
+
+    public List<Posicion> obtenerPosicionesLibres() {
+        List<Posicion> libres = new ArrayList<>();
+        for (Posicion pos : Posicion.values()) {
+            if (pos == Posicion.POSICION_NULA) {
+                continue;
+            }
+            if (!obtenerCasilla(pos).isOcupado()) {
+                libres.add(pos);
+            }
+        }
+        return libres;
+    }
+
+    public List<Posicion> obtenerPosicionesAdyacentesLibres(Posicion origen) {
+        if (origen == null || origen == Posicion.POSICION_NULA) {
+            return Collections.emptyList();
+        }
+        Casilla casillaOrigen = obtenerCasilla(origen);
+        if (casillaOrigen == null) {
+            return Collections.emptyList();
+        }
+        List<Posicion> libres = new ArrayList<>();
+        for (Posicion adyacente : casillaOrigen.getListaAdyacente()) {
+            if (!obtenerCasilla(adyacente).isOcupado()) {
+                libres.add(adyacente);
+            }
+        }
+        return libres;
+    }
+
+    public boolean tieneMovimientosDisponibles(String alias) {
+        if (alias == null) {
+            return false;
+        }
+        for (Posicion pos : Posicion.values()) {
+            if (pos == Posicion.POSICION_NULA) {
+                continue;
+            }
+            Casilla casilla = obtenerCasilla(pos);
+            if (casilla.isOcupado() && Objects.equals(alias, casilla.getBando())) {
+                if (!obtenerPosicionesAdyacentesLibres(pos).isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public List<String> obtenerPosicionesEnMolino() {
+        Set<String> enMolino = new LinkedHashSet<>();
+        for (Posicion[] trio : combinacionesMolinoPosiciones) {
+            Casilla c1 = obtenerCasilla(trio[0]);
+            Casilla c2 = obtenerCasilla(trio[1]);
+            Casilla c3 = obtenerCasilla(trio[2]);
+            if (c1.isOcupado() && c2.isOcupado() && c3.isOcupado()
+                    && Objects.equals(c1.getBando(), c2.getBando())
+                    && Objects.equals(c2.getBando(), c3.getBando())) {
+                enMolino.add(trio[0].name());
+                enMolino.add(trio[1].name());
+                enMolino.add(trio[2].name());
+            }
+        }
+        return new ArrayList<>(enMolino);
+    }
+
     public List<String> obtenerPosicionesDeAlias(String alias) {
         List<String> posiciones = new ArrayList<>();
 
-        for (Posicion pos : Casillas.keySet()) {
+        for (Posicion pos : Posicion.values()) {
+            if (pos == Posicion.POSICION_NULA) {
+                continue;
+            }
             Casilla casilla = Casillas.get(pos);
-            if (casilla.isOcupado() && alias.equals(casilla.getBando())) {
+            if (casilla.isOcupado() && Objects.equals(alias, casilla.getBando())) {
                 posiciones.add(pos.toString()); // toString para obtener el nombre como "A1", "D4", etc.
             }
         }

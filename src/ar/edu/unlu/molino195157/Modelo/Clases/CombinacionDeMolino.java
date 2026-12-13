@@ -1,6 +1,7 @@
 package ar.edu.unlu.molino195157.Modelo.Clases;
 
 import java.io.Serializable;
+import java.util.Objects;
 
 public class CombinacionDeMolino implements Serializable {
 
@@ -32,9 +33,27 @@ public class CombinacionDeMolino implements Serializable {
         return this.combinacionMolinoOcupada;
     }
 
+    public Casilla[] getCasillas() {
+        return new Casilla[] { p1, p2, p3 };
+    }
+
     //-------------------------------------------------------------------------------------
     // Metodos
     //-------------------------------------------------------------------------------------
+
+    public boolean contieneCasilla(Casilla casilla) {
+        return casilla != null && (p1 == casilla || p2 == casilla || p3 == casilla);
+    }
+
+    public boolean estaFormandoMolino() {
+        return p1.isOcupado() && p2.isOcupado() && p3.isOcupado()
+                && Objects.equals(p1.getBando(), p2.getBando())
+                && Objects.equals(p2.getBando(), p3.getBando());
+    }
+
+    public boolean estaFormandoMolinoDe(String bando) {
+        return bando != null && estaFormandoMolino() && Objects.equals(p1.getBando(), bando);
+    }
 
     public boolean isMolino() {
         if (p1.isOcupado() && p2.isOcupado() && p3.isOcupado()) {

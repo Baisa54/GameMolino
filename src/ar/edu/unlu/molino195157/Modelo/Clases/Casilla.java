@@ -4,6 +4,7 @@ import ar.edu.unlu.molino195157.Modelo.Enums.Posicion;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Casilla implements Serializable
@@ -32,6 +33,11 @@ public class Casilla implements Serializable
     public String getBando()
     {
         return this.bando;
+    }
+
+    public List<Posicion> getListaAdyacente()
+    {
+        return listaAdyacente == null ? Collections.emptyList() : Collections.unmodifiableList(listaAdyacente);
     }
 
     public void setListaAdyascenteAdyascente(Posicion p1, Posicion p2)
