@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: game-molino-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: "*"

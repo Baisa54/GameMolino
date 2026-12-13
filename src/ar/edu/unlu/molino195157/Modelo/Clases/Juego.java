@@ -94,6 +94,14 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         return instancia;
     }
 
+    /**
+     * Crea una instancia aislada del motor de reglas para sesiones web concurrentes
+     * sin alterar el Singleton utilizado por el servidor RMI clásico.
+     */
+    public static Juego crearPartidaAislada() {
+        return new Juego();
+    }
+
     //-------------------------------------------------------------------------------------
     // instancia para serializar
     //-------------------------------------------------------------------------------------

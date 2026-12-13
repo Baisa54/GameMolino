@@ -1,0 +1,10 @@
+target/
+out/
+.git/
+.gitignore
+.vscode/
+.github/
+docs/
+test/
+juego.dat
+*.iml
