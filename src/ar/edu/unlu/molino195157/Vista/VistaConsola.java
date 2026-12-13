@@ -60,12 +60,18 @@ public class VistaConsola extends VistaBase {
 
     public void inicializarTablero() {
         construirTableroBase();
-        panelTablero.setBackground(Color.LIGHT_GRAY);
+        panelTablero.setPreferredSize(new Dimension(460, 460));
+        panelTablero.setBackground(new Color(0x0B1120));
     }
 
     @Override
-    protected void configurarBotonCasilla(JButton boton, String posicion) {
-        boton.setRequestFocusEnabled(false);
+    protected boolean esTableroInteractivo() {
+        return false;
+    }
+
+    @Override
+    protected void alHacerClickEnCasilla(String posicion) {
+        // La vista consola se controla exclusivamente mediante comandos de texto.
     }
 
     private void procesarEntrada(String comando) {

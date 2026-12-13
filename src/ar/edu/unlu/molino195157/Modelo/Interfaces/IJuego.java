@@ -1,6 +1,7 @@
 package ar.edu.unlu.molino195157.Modelo.Interfaces;
 
 import ar.edu.unlu.molino195157.Modelo.Clases.Juego;
+import ar.edu.unlu.molino195157.Modelo.Enums.Fase;
 import ar.edu.unlu.rmimvc.observer.IObservableRemoto;
 
 import java.awt.*;
@@ -61,4 +62,20 @@ public interface IJuego extends IObservableRemoto {
     public String[] posicionesJugador(String alias) throws RemoteException;
 
     public String[] posicionesContrarias(String alias) throws RemoteException;
+
+    public Fase consultarFase() throws RemoteException;
+
+    public boolean consultarModoEliminar() throws RemoteException;
+
+    public String[] consultarAdyacentesLibres(String posicion) throws RemoteException;
+
+    public String[] consultarPosicionesEnMolino() throws RemoteException;
+
+    public int consultarFichasPorColocar(String alias) throws RemoteException;
+
+    public int consultarFichasEliminadas(String alias) throws RemoteException;
+
+    public String consultarJugadorBlancas() throws RemoteException;
+
+    public String consultarJugadorNegras() throws RemoteException;
 }

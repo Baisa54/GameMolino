@@ -694,6 +694,64 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         return new String[0];
     }
 
+    @Override
+    public Fase consultarFase() throws RemoteException {
+        return this.estadoActual.getFase();
+    }
+
+    @Override
+    public boolean consultarModoEliminar() throws RemoteException {
+        return this.estadoActual.permiteEliminarFicha();
+    }
+
+    @Override
+    public String[] consultarAdyacentesLibres(String posicion) throws RemoteException {
+        Posicion pos = this.tablero.transformarPosicion(posicion);
+        List<Posicion> libres = this.tablero.obtenerPosicionesAdyacentesLibres(pos);
+        String[] resultado = new String[libres.size()];
+        for (int i = 0; i < libres.size(); i++) {
+            resultado[i] = libres.get(i).name();
+        }
+        return resultado;
+    }
+
+    @Override
+    public String[] consultarPosicionesEnMolino() throws RemoteException {
+        return this.tablero.obtenerPosicionesEnMolino().toArray(new String[0]);
+    }
+
+    @Override
+    public int consultarFichasPorColocar(String alias) throws RemoteException {
+        if (jugador1 != null && Objects.equals(alias, jugador1.getAlias())) {
+            return Math.max(0, 9 - this.fichasColocadasJugador1);
+        }
+        if (jugador2 != null && Objects.equals(alias, jugador2.getAlias())) {
+            return Math.max(0, 9 - this.fichasColocadasJugador2);
+        }
+        return 0;
+    }
+
+    @Override
+    public int consultarFichasEliminadas(String alias) throws RemoteException {
+        if (jugador1 != null && Objects.equals(alias, jugador1.getAlias())) {
+            return this.fichasEliminadasJugador1;
+        }
+        if (jugador2 != null && Objects.equals(alias, jugador2.getAlias())) {
+            return this.fichasEliminadasJugador2;
+        }
+        return 0;
+    }
+
+    @Override
+    public String consultarJugadorBlancas() throws RemoteException {
+        return this.jugador1 != null ? this.jugador1.getAlias() : null;
+    }
+
+    @Override
+    public String consultarJugadorNegras() throws RemoteException {
+        return this.jugador2 != null ? this.jugador2.getAlias() : null;
+    }
+
     private void isSegundaFase() throws RemoteException {
         if (this.fichasColocadasJugador1 >= 9 && this.fichasColocadasJugador2 >= 9
                 && this.estadoActual.getFase() == Fase.PRIMERA_FASE

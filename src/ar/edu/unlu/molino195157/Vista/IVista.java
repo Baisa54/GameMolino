@@ -1,9 +1,9 @@
 package ar.edu.unlu.molino195157.Vista;
 
 import ar.edu.unlu.molino195157.Controlador.Controlador;
+import ar.edu.unlu.molino195157.Modelo.Enums.Fase;
 
 import java.awt.*;
-import java.util.List;
 
 public interface IVista {
 
@@ -19,4 +19,19 @@ public interface IVista {
     public void reiniciarTablero();
     public void mostrarPanelJuego();
     public void mostrarPanelInicio();
+
+    default void actualizarEstadoVisual(
+            String turnoActual,
+            String miAlias,
+            Color miColor,
+            Fase fase,
+            boolean modoEliminar,
+            String jugadorBlancas,
+            String jugadorNegras,
+            int porColocarBlancas,
+            int porColocarNegras,
+            int eliminadasPorBlancas,
+            int eliminadasPorNegras,
+            String[] posicionesEnMolino) {
+    }
 }

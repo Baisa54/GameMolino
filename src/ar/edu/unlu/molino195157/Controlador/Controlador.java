@@ -1,6 +1,7 @@
 package ar.edu.unlu.molino195157.Controlador;
 
 import ar.edu.unlu.molino195157.Modelo.Enums.Eventos;
+import ar.edu.unlu.molino195157.Modelo.Enums.Fase;
 import ar.edu.unlu.molino195157.Modelo.Interfaces.IJuego;
 import ar.edu.unlu.molino195157.Vista.IVista;
 import ar.edu.unlu.rmimvc.cliente.IControladorRemoto;
@@ -37,6 +38,97 @@ public class Controlador implements IControladorRemoto
 
     public void setVista(IVista vista) {
         this.vista = vista;
+    }
+
+    public String getMiAlias() {
+        return this.miAlias;
+    }
+
+    public boolean esMiTurno() {
+        if (juego == null || miAlias == null) {
+            return false;
+        }
+        try {
+            return miAlias.equals(juego.getTurnoDeJugador());
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public Fase consultarFaseActual() {
+        if (juego == null) {
+            return Fase.SIN_COMENZAR;
+        }
+        try {
+            return juego.consultarFase();
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public boolean consultarModoEliminar() {
+        if (juego == null) {
+            return false;
+        }
+        try {
+            return juego.consultarModoEliminar();
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public String[] consultarAdyacentesLibres(String posicion) {
+        if (juego == null || posicion == null) {
+            return new String[0];
+        }
+        try {
+            return juego.consultarAdyacentesLibres(posicion);
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public boolean esFichaPropia(String posicion) {
+        if (juego == null || miAlias == null || posicion == null) {
+            return false;
+        }
+        try {
+            String[] propias = juego.posicionesJugador(miAlias);
+            for (String pos : propias) {
+                if (posicion.equalsIgnoreCase(pos)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private void sincronizarEstadoVisual() {
+        if (juego == null || vista == null) {
+            return;
+        }
+        try {
+            String turno = juego.getTurnoDeJugador();
+            Color miColor = miAlias != null ? juego.consultarColor(miAlias) : null;
+            Fase fase = juego.consultarFase();
+            boolean modoEliminar = juego.consultarModoEliminar();
+            String blanc = juego.consultarJugadorBlancas();
+            String neg = juego.consultarJugadorNegras();
+            int porColocarBlancas = blanc != null ? juego.consultarFichasPorColocar(blanc) : 0;
+            int porColocarNegras = neg != null ? juego.consultarFichasPorColocar(neg) : 0;
+            int eliminadasBlancas = blanc != null ? juego.consultarFichasEliminadas(blanc) : 0;
+            int eliminadasNegras = neg != null ? juego.consultarFichasEliminadas(neg) : 0;
+            String[] enMolino = juego.consultarPosicionesEnMolino();
+
+            vista.actualizarEstadoVisual(
+                    turno, miAlias, miColor, fase, modoEliminar,
+                    blanc, neg, porColocarBlancas, porColocarNegras,
+                    eliminadasBlancas, eliminadasNegras, enMolino);
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     //-------------------------------------------------------------------------------------
@@ -182,6 +274,7 @@ public class Controlador implements IControladorRemoto
             case COMIENZO -> {
                 vista.mostrarMensaje("¡El juego ha comenzado!");
                 vista.mostrarPanelJuego();
+                sincronizarEstadoVisual();
             }
 
             case INGRESOFICHA -> {
@@ -189,26 +282,31 @@ public class Controlador implements IControladorRemoto
                 Color color = juego.consultarColor(juego.consultarUltimoJugador());
                 vista.mostrarFichaIngresada(posicion, color);
                 vista.mostrarMensaje("Ficha colocada en " + posicion);
+                sincronizarEstadoVisual();
             }
 
             case MOLINO -> {
-                vista.mostrarMensaje("¡Molino formado! se puede eliminar una ficha del oponente.");
+                vista.mostrarMensaje("¡Molino formado! Se puede eliminar una ficha del oponente.");
+                sincronizarEstadoVisual();
             }
 
             case FICHAELIMINADA -> {
                 String posicion = juego.consultarUltimaCasilla();
                 String jugador = juego.consultarUltimoJugador();
                 vista.mostrarFichaEliminada(posicion);
-                vista.mostrarMensaje(jugador +" ha eliminado una ficha en "+ posicion);
+                vista.mostrarMensaje(jugador + " ha eliminado una ficha en " + posicion);
+                sincronizarEstadoVisual();
             }
 
             case CAMBIOTURNO -> {
                 String jugador = juego.getTurnoDeJugador();
                 vista.mostrarMensaje("Turno de " + jugador);
+                sincronizarEstadoVisual();
             }
 
             case SEGUNDAFASE -> {
                 vista.mostrarMensaje("¡Comienza la segunda fase! Ahora solo se pueden mover fichas.");
+                sincronizarEstadoVisual();
             }
 
             case MUEVEFICHA -> {
@@ -218,6 +316,7 @@ public class Controlador implements IControladorRemoto
                 Color color = juego.consultarColor(juego.consultarUltimoJugador());
                 vista.mostrarFichaMovida(desde, hasta, color);
                 vista.mostrarMensaje("Ficha movida de " + desde + " a " + hasta);
+                sincronizarEstadoVisual();
             }
 
             case GANADOR -> {
@@ -270,6 +369,7 @@ public class Controlador implements IControladorRemoto
             for (String pos : posiciones) {
                 vista.mostrarFichaIngresada(pos, color);
             }
+            sincronizarEstadoVisual();
         } catch (RemoteException e) {
             throw new RuntimeException(e);
         }
