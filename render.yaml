@@ -6,4 +6,4 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: ALLOWED_ORIGINS
-        value: "*"
+        value: "https://baisa54.github.io"
