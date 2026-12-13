@@ -321,7 +321,7 @@ public class PanelTableroGrafico extends JPanel {
 
             int textW = fm.stringWidth(pos);
             int labelX = (int) Math.round(c.x - textW / 2.0);
-            int labelY = (int) Math.round(c.y + geo.radioFicha + 14);
+            int labelY = (int) Math.round(c.y + geo.radioFicha + 19);
             g2.setColor(seleccionada ? COLOR_SELECCION : (enMolino ? COLOR_MOLINO : LABEL_COLOR));
             g2.drawString(pos, labelX, labelY);
         }

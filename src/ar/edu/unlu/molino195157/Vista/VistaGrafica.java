@@ -226,7 +226,7 @@ public class VistaGrafica extends VistaBase {
         JLabel tituloPanel = crearLabel("PARTIDA ACTIVA", Font.BOLD, 16, TEXTO_PRIMARIO);
         tituloPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        txtGuiaAccion = new JTextArea("Esperando comienzo del turno...");
+        txtGuiaAccion = new JTextArea("Esperando comienzo del turno...", 5, 16);
         txtGuiaAccion.setEditable(false);
         txtGuiaAccion.setLineWrap(true);
         txtGuiaAccion.setWrapStyleWord(true);
@@ -235,9 +235,9 @@ public class VistaGrafica extends VistaBase {
         txtGuiaAccion.setBackground(BG_CARD_ALT);
         txtGuiaAccion.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(BORDE_SUAVE, 1, true),
-                new EmptyBorder(12, 12, 12, 12)));
+                new EmptyBorder(10, 12, 10, 12)));
         txtGuiaAccion.setAlignmentX(Component.LEFT_ALIGNMENT);
-        txtGuiaAccion.setMaximumSize(new Dimension(210, 140));
+        txtGuiaAccion.setMaximumSize(new Dimension(210, 160));
 
         lblSeleccionActual = crearLabel("Origen: —", Font.BOLD, 12, new Color(0x38BDF8));
         lblSeleccionActual.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -284,7 +284,7 @@ public class VistaGrafica extends VistaBase {
             }
         });
 
-        panelJuego.add(centroInfo, BorderLayout.NORTH);
+        panelJuego.add(centroInfo, BorderLayout.CENTER);
         panelJuego.add(btnRendirse, BorderLayout.SOUTH);
     }
 
