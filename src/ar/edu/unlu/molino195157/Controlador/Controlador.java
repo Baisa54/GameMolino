@@ -68,6 +68,23 @@ public class Controlador implements IControladorRemoto
         }
     }
 
+    public void jugarContraBot(String dificultad) {
+        if (this.miAlias == null || this.miAlias.isBlank()) {
+            vista.mostrarMensaje("Primero registrate o iniciá sesión para jugar contra el Bot.");
+            return;
+        }
+        try {
+            boolean iniciado = juego.jugarContraBot(this.miAlias, dificultad);
+            if (iniciado) {
+                vista.mostrarMensaje("Partida iniciada con Blancas vs Bot (" + dificultad + ").");
+            } else {
+                vista.mostrarMensaje("No se pudo iniciar la partida contra el Bot (verificá que no haya una partida activa y que la dificultad sea facil o intermedio).");
+            }
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public void registrarse(String alias, String contrasena)
     {
         boolean variableLocal = false;

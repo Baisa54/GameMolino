@@ -1,6 +1,12 @@
 package ar.edu.unlu.molino195157.Modelo.Clases;
+import ar.edu.unlu.molino195157.Modelo.Bot.BotFacil;
+import ar.edu.unlu.molino195157.Modelo.Bot.BotIntermedio;
+import ar.edu.unlu.molino195157.Modelo.Bot.DificultadBot;
+import ar.edu.unlu.molino195157.Modelo.Bot.EstrategiaBot;
+import ar.edu.unlu.molino195157.Modelo.Bot.MovimientoBot;
 import ar.edu.unlu.molino195157.Modelo.Enums.Eventos;
 import ar.edu.unlu.molino195157.Modelo.Enums.Fase;
+import ar.edu.unlu.molino195157.Modelo.Enums.Posicion;
 import ar.edu.unlu.molino195157.Modelo.Estados.*;
 import ar.edu.unlu.molino195157.Modelo.Interfaces.IJuego;
 import ar.edu.unlu.molino195157.Modelo.Persistencia.AdministradorPartidasGuardadas;
@@ -21,6 +27,9 @@ import java.util.Objects;
 
 public class Juego extends ObservableRemoto implements IJuego, Serializable {
     private static final long serialVersionUID = 1L;
+
+    public static final String ALIAS_BOT_FACIL = "Bot (Fácil)";
+    public static final String ALIAS_BOT_INTERMEDIO = "Bot (Intermedio)";
 
     //-------------------------------------------------------------------------------------
     // Atributos
@@ -49,6 +58,11 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
     private String[] ultimoMovimientoPosiciones;
     private String ultimoJugador;
     private String ultimaCasilla;
+
+    // Estrategia Bot (patron Strategy)
+    private EstrategiaBot estrategiaBot;
+    private String aliasBot;
+    private transient boolean botEjecutando = false;
 
     // Cadenas de validacion (transient por serializacion)
     private transient ValidadorJugada cadenaIngresar;
@@ -189,6 +203,7 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         notificarObservadores(Eventos.CAMBIOTURNO);
         this.isSegundaFase();
         this.isFinDePartida();
+        this.ejecutarTurnoBotSiCorresponde();
     }
 
     public boolean aliasEsValido(String alias) {
@@ -262,6 +277,78 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
             }
         }
         return false;
+    }
+
+    @Override
+    public boolean jugarContraBot(String aliasJugador, String dificultad) throws RemoteException {
+        if (jugador1 != null || jugador2 != null) {
+            return false;
+        }
+        Jugador jugadorHumano = buscarJugador(aliasJugador);
+        DificultadBot nivel = DificultadBot.fromString(dificultad);
+        if (jugadorHumano == null || nivel == null) {
+            return false;
+        }
+
+        String nombreBot = (nivel == DificultadBot.FACIL) ? ALIAS_BOT_FACIL : ALIAS_BOT_INTERMEDIO;
+        Jugador botJugador = buscarJugador(nombreBot);
+        if (botJugador == null) {
+            botJugador = new Jugador(nombreBot, "__bot__");
+            jugadores.add(botJugador);
+        }
+
+        this.estrategiaBot = (nivel == DificultadBot.FACIL) ? new BotFacil() : new BotIntermedio();
+        this.aliasBot = botJugador.getAlias();
+        this.jugador1 = jugadorHumano;
+        this.jugador2 = botJugador;
+        arrancaJuego();
+        return true;
+    }
+
+    private void ejecutarTurnoBotSiCorresponde() throws RemoteException {
+        if (botEjecutando || estrategiaBot == null || aliasBot == null) {
+            return;
+        }
+        if (!Objects.equals(turnoDeJugador, aliasBot) || estadoActual.getFase() == Fase.FINALIZADO) {
+            return;
+        }
+
+        botEjecutando = true;
+        try {
+            int maxAcciones = 4;
+            while (maxAcciones-- > 0
+                    && aliasBot != null
+                    && Objects.equals(turnoDeJugador, aliasBot)
+                    && estadoActual.getFase() != Fase.FINALIZADO) {
+                String aliasRival = (jugador1 != null && Objects.equals(jugador1.getAlias(), aliasBot))
+                        ? (jugador2 != null ? jugador2.getAlias() : null)
+                        : (jugador1 != null ? jugador1.getAlias() : null);
+
+                boolean ejecutado = false;
+                if (estadoActual.permiteEliminarFicha()) {
+                    Posicion objetivo = estrategiaBot.elegirFichaAEliminar(tablero, aliasBot, aliasRival);
+                    if (objetivo != null) {
+                        ejecutado = eliminarFicha(objetivo.name(), aliasBot);
+                    }
+                } else if (estadoActual.getFase() == Fase.PRIMERA_FASE) {
+                    Posicion destino = estrategiaBot.elegirPosicionIngreso(tablero, aliasBot, aliasRival);
+                    if (destino != null) {
+                        ejecutado = ingresarFicha(destino.name(), aliasBot);
+                    }
+                } else if (estadoActual.getFase() == Fase.SEGUNDA_FASE) {
+                    MovimientoBot mov = estrategiaBot.elegirMovimiento(tablero, aliasBot, aliasRival);
+                    if (mov != null && mov.getOrigen() != null && mov.getDestino() != null) {
+                        ejecutado = moverFicha(mov.getOrigen().name(), mov.getDestino().name(), aliasBot);
+                    }
+                }
+
+                if (!ejecutado) {
+                    break;
+                }
+            }
+        } finally {
+            botEjecutando = false;
+        }
     }
 
     private void arrancaJuego() throws RemoteException {
@@ -430,6 +517,9 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         this.ultimoMovimientoPosiciones = null;
         this.ultimoJugador = null;
         this.ultimaCasilla = null;
+        this.estrategiaBot = null;
+        this.aliasBot = null;
+        this.botEjecutando = false;
     }
 
     @Override
@@ -513,6 +603,9 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         this.ultimoMovimientoPosiciones = snapshot.ultimoMovimientoPosiciones;
         this.ultimoJugador = snapshot.ultimoJugador;
         this.ultimaCasilla = snapshot.ultimaCasilla;
+        this.estrategiaBot = snapshot.estrategiaBot;
+        this.aliasBot = snapshot.aliasBot;
+        this.botEjecutando = false;
     }
 
     public static class MementoJuego implements Serializable {
@@ -555,6 +648,8 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
         private final String[] ultimoMovimientoPosiciones;
         private final String ultimoJugador;
         private final String ultimaCasilla;
+        private final EstrategiaBot estrategiaBot;
+        private final String aliasBot;
 
         private SnapshotInterno(Juego juego) {
             this.jugadores = new ArrayList<>(juego.jugadores);
@@ -571,6 +666,8 @@ public class Juego extends ObservableRemoto implements IJuego, Serializable {
             this.ultimoMovimientoPosiciones = juego.ultimoMovimientoPosiciones;
             this.ultimoJugador = juego.ultimoJugador;
             this.ultimaCasilla = juego.ultimaCasilla;
+            this.estrategiaBot = juego.estrategiaBot;
+            this.aliasBot = juego.aliasBot;
         }
     }
 

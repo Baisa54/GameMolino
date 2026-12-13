@@ -16,6 +16,8 @@ public interface IJuego extends IObservableRemoto {
 
     public boolean jugadorNegras(String alias) throws RemoteException;
 
+    public boolean jugarContraBot(String aliasJugador, String dificultad) throws RemoteException;
+
     public boolean registrarNuevoJugador(String alias, String contrasena) throws RemoteException;
 
     public boolean iniciarSesion(String alias, String contrasena) throws RemoteException;

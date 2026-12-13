@@ -69,8 +69,8 @@ public class VistaConsola extends VistaBase {
     }
 
     private void procesarEntrada(String comando) {
-        String[] partes = comando.trim().split(" ");
-        if (partes.length == 0) return;
+        String[] partes = comando.trim().split("\\s+");
+        if (partes.length == 0 || partes[0].isEmpty()) return;
 
         switch (partes[0].toLowerCase()) {
             case "registrarse" -> {
@@ -114,6 +114,13 @@ public class VistaConsola extends VistaBase {
             case "unirsenegras" -> {
                 controlador.unirseAJuegoNegras();
             }
+            case "jugarbot" -> {
+                if (partes.length == 2) {
+                    controlador.jugarContraBot(partes[1]);
+                } else {
+                    controlador.jugarContraBot("intermedio");
+                }
+            }
             case "top5" -> {
                 controlador.top5();
             }
@@ -134,6 +141,7 @@ public class VistaConsola extends VistaBase {
                         • eliminar <posicion>                 - Elimina una ficha del rival
                         • unirseBlancas                       - Se une al juego como jugador blanco
                         • unirseNegras                        - Se une al juego como jugador negro
+                        • jugarBot <facil|intermedio>         - Inicia partida en solitario vs Bot
                         • rendirse                            - te rendis y gana el rival.
                         • continuar                           - carga partida anterior.
                         • top5                                - muestra un listado del top5
