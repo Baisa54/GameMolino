@@ -7,7 +7,7 @@
 ## Requisitos
 
 - **Java JDK 21** o superior (`javac` y `java`).
-- **Apache Maven 3.9+** (opcional para compilación manual; requerido para ejecutar la suite **JUnit 5** con `mvn test`).
+- **Apache Maven 3.9+** (requerido para ejecutar la suite de **19 pruebas JUnit 5 / MockMvc**, compilar el JAR de Spring Boot o levantar la API).
 - **`LibreriaRMIMVC.jar`** (incluida en la raíz del repositorio).
 
 ---
@@ -15,35 +15,44 @@
 ## 1. Compilar y ejecutar tests (Maven)
 
 ```powershell
-# Ejecutar toda la suite de tests unitarios e integración (JUnit 5)
+# Ejecutar toda la suite (19 tests: modelo, Bot, persistencia y WebApiIntegrationTest)
 mvn test
 
-# Solo compilar código principal
-mvn compile
-```
-
-### Alternativa manual sin Maven (solo código principal)
-
-**Windows (PowerShell):**
-```powershell
-if (!(Test-Path out)) { New-Item -ItemType Directory -Path out | Out-Null }
-$sources = Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-javac -encoding UTF-8 -cp "LibreriaRMIMVC.jar" -d out $sources
-```
-
-**Linux / macOS (Bash):**
-```bash
-mkdir -p out
-javac -encoding UTF-8 -cp LibreriaRMIMVC.jar -d out $(find src -name "*.java")
+# Empaquetar el JAR ejecutable con Spring Boot
+mvn package -DskipTests
 ```
 
 ---
 
-## 2. Iniciar servidor y clientes (RMI)
+## 2. Ejecutar la API Web (Spring Boot / Docker)
 
-Ejecutá cada proceso en una terminal independiente (si compilaste con Maven usá `target\classes` en lugar de `out`; en Linux/macOS reemplazá `;` por `:` en `-cp`).
+La API REST + SSE expone el motor del juego para el frontend web en [**`Baisa54/GameMolino-Web`**](https://github.com/Baisa54/GameMolino-Web).
 
-1. **Levantar el servidor** (puerto por defecto `8888`):
+**Local con Maven / JAR:**
+```powershell
+# Opción A: ejecutar directo desde Maven
+mvn spring-boot:run
+
+# Opción B: ejecutar el JAR empaquetado (opcional: restringir CORS)
+$env:ALLOWED_ORIGINS = "https://baisa54.github.io"
+java -Dfile.encoding=UTF-8 -jar target\game-molino-3.0.0.jar
+```
+
+**Con Docker (mismo entorno que Render):**
+```bash
+docker build -t game-molino-api .
+docker run -p 8080:8080 -e ALLOWED_ORIGINS=https://baisa54.github.io game-molino-api
+```
+
+Verificá el estado en `http://localhost:8080/api/health`.
+
+---
+
+## 3. Ejecutar modo clásico de escritorio (Java RMI + Swing)
+
+Ejecutá cada proceso en una terminal independiente (en Linux/macOS reemplazá `;` por `:` en `-cp`):
+
+1. **Levantar el servidor RMI** (puerto por defecto `8888`):
    ```powershell
    java -Dfile.encoding=UTF-8 -cp "target\classes;LibreriaRMIMVC.jar" ar.edu.unlu.molino195157.AppServidor
    ```
@@ -65,7 +74,7 @@ Ejecutá cada proceso en una terminal independiente (si compilaste con Maven us�
 
 ---
 
-## 3. Comandos en `VistaConsola`
+## 4. Comandos en `VistaConsola`
 
 | Comando | Descripción |
 | :--- | :--- |

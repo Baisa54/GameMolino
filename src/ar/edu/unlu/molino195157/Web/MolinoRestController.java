@@ -30,7 +30,7 @@ public class MolinoRestController {
         return Map.of(
                 "status", "ok",
                 "service", "GameMolino API",
-                "version", "2.1.0"
+                "version", "3.0.0"
         );
     }
 
@@ -42,60 +42,60 @@ public class MolinoRestController {
 
     @PostMapping("/salas/{codigo}/unirse")
     public SesionSalaResponse unirseSala(
-            @PathVariable String codigo,
+            @PathVariable("codigo") String codigo,
             @RequestBody UnirseSalaRequest request) {
         return gestor.unirseSala(codigo, request.alias());
     }
 
     @GetMapping("/salas/{codigo}")
-    public EstadoSalaDTO obtenerEstado(@PathVariable String codigo) {
+    public EstadoSalaDTO obtenerEstado(@PathVariable("codigo") String codigo) {
         return gestor.obtenerEstado(codigo);
     }
 
     @GetMapping("/salas/{codigo}/adyacentes/{posicion}")
     public List<String> consultarAdyacentes(
-            @PathVariable String codigo,
-            @PathVariable String posicion) {
+            @PathVariable("codigo") String codigo,
+            @PathVariable("posicion") String posicion) {
         return gestor.consultarAdyacentesLibres(codigo, posicion);
     }
 
     @PostMapping("/salas/{codigo}/ingresar")
     public EstadoSalaDTO ingresarFicha(
-            @PathVariable String codigo,
+            @PathVariable("codigo") String codigo,
             @RequestBody PosicionRequest request) {
         return gestor.ingresarFicha(codigo, request.token(), request.posicion());
     }
 
     @PostMapping("/salas/{codigo}/mover")
     public EstadoSalaDTO moverFicha(
-            @PathVariable String codigo,
+            @PathVariable("codigo") String codigo,
             @RequestBody MoverRequest request) {
         return gestor.moverFicha(codigo, request.token(), request.desde(), request.hasta());
     }
 
     @PostMapping("/salas/{codigo}/eliminar")
     public EstadoSalaDTO eliminarFicha(
-            @PathVariable String codigo,
+            @PathVariable("codigo") String codigo,
             @RequestBody PosicionRequest request) {
         return gestor.eliminarFicha(codigo, request.token(), request.posicion());
     }
 
     @PostMapping("/salas/{codigo}/rendirse")
     public EstadoSalaDTO rendirse(
-            @PathVariable String codigo,
+            @PathVariable("codigo") String codigo,
             @RequestBody TokenRequest request) {
         return gestor.rendirse(codigo, request.token());
     }
 
     @PostMapping("/salas/{codigo}/revancha")
     public EstadoSalaDTO revancha(
-            @PathVariable String codigo,
+            @PathVariable("codigo") String codigo,
             @RequestBody TokenRequest request) {
         return gestor.revancha(codigo, request.token());
     }
 
     @GetMapping(value = "/salas/{codigo}/eventos", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter suscribirEventos(@PathVariable String codigo) {
+    public SseEmitter suscribirEventos(@PathVariable("codigo") String codigo) {
         return gestor.suscribirEventos(codigo);
     }
 
