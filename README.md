@@ -1,11 +1,17 @@
-# El Molino (`GameMolino`)
+<p align="center">
+  <img src="docs/logo.png" alt="Logo de El Molino (GameMolino)" width="150" />
+</p>
 
-[![Jugar Online](https://img.shields.io/badge/Jugar%20Online-GitHub%20Pages-059669?logo=githubpages&logoColor=white)](https://baisa54.github.io/GameMolino-Web/)
-[![CI](https://github.com/Baisa54/GameMolino/actions/workflows/ci.yml/badge.svg)](https://github.com/Baisa54/GameMolino/actions/workflows/ci.yml)
-[![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4-6DB33F?logo=springboot&logoColor=white)](docs/arquitectura.md)
-[![Patrones](https://img.shields.io/badge/Patrones%20de%20Diseño-10%20aplicados-7C3AED)](docs/arquitectura.md)
-[![Release TP_UNLu](https://img.shields.io/badge/Release-TP__UNLu-4F46E5)](https://github.com/Baisa54/GameMolino/releases/tag/TP_UNLu)
+<h1 align="center">El Molino (<code>GameMolino</code>)</h1>
+
+<p align="center">
+  <a href="https://baisa54.github.io/GameMolino-Web/"><img src="https://img.shields.io/badge/Jugar%20Online-GitHub%20Pages-059669?logo=githubpages&logoColor=white" alt="Jugar Online" /></a>
+  <a href="https://github.com/Baisa54/GameMolino/actions/workflows/ci.yml"><img src="https://github.com/Baisa54/GameMolino/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://openjdk.org/projects/jdk/21/"><img src="https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white" alt="Java 21" /></a>
+  <a href="docs/arquitectura.md"><img src="https://img.shields.io/badge/Spring%20Boot-3.4-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot" /></a>
+  <a href="docs/arquitectura.md"><img src="https://img.shields.io/badge/Patrones%20de%20Diseño-10%20aplicados-7C3AED" alt="Patrones de Diseño" /></a>
+  <a href="https://github.com/Baisa54/GameMolino/releases/tag/TP_UNLu"><img src="https://img.shields.io/badge/Release-TP__UNLu-4F46E5" alt="Release TP_UNLu" /></a>
+</p>
 
 Implementación completa del clásico juego de estrategia **El Molino (*Nine Men's Morris*)**, desarrollada en **Java 21** con arquitectura **MVC + API REST/SSE (Spring Boot)** y soporte clásico en **Java RMI + Swing**, modo solitario contra **IA (`Strategy`)**, persistencia de partidas y suite de **19 pruebas JUnit 5 + CI**.
 
